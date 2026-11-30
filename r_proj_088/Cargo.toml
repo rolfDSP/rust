@@ -1,0 +1,15 @@
+[package]
+name = "r_proj_088"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+anyhow = "1"
+rust-bert = { version = "0.23", features = ["onnx"] }
+ort = { version = "1.16.3", default-features = false, features = ["half", "download-binaries", "copy-dylibs"] }
+tch = { version = "0.17.0", default-features = false, features = ["download-libtorch"] }
+
+# ort 1.16.3 was yanked from crates.io (use-after-free bugs fixed upstream),
+# but rust-bert 0.23 still pins it; pull the same tag from git to bypass the yank.
+[patch.crates-io]
+ort = { git = "https://github.com/pykeio/ort", tag = "v1.16.3" }

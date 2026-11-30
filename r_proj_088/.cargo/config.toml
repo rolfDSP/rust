@@ -1,0 +1,42 @@
+# Workarounds for building rust-bert's `onnx` feature on this machine
+# (aarch64 + NVIDIA GB10/Blackwell). See DOC.md for why each of these exists.
+
+[env]
+# `force = true` on every entry below: this machine has a global LIBTORCH (and
+# friends) already exported in the shell profile for a different project, and
+# Cargo's [env] table does NOT override a pre-existing env var unless forced.
+
+# tch/torch-sys 0.17.0 need a libtorch 2.4.0 install; no official aarch64 Linux
+# libtorch C++ zip exists, so we point at a pip-installed CPU wheel instead.
+LIBTORCH = { value = "/home/rolfdsp/rust/r_proj_088/.deps/torch24-venv/lib/python3.12/site-packages/torch", force = true }
+# This torch wheel was built with the pre-C++11 ABI; torch-sys defaults to the
+# new ABI when LIBTORCH is set directly, causing undefined-reference link errors.
+LIBTORCH_CXX11_ABI = { value = "0", force = true }
+# ort 1.16.3's own "download" strategy fetches onnxruntime from Microsoft's
+# GitHub releases, which has no linux-aarch64 asset. Use a prebuilt .so instead.
+ORT_STRATEGY = { value = "system", force = true }
+ORT_LIB_LOCATION = { value = "/home/rolfdsp/rust/r_proj_088/.deps/onnxruntime-sys", force = true }
+
+[target.aarch64-unknown-linux-gnu]
+# Runtime library locations are baked into the binary as RPATH (rather than
+# relying on LD_LIBRARY_PATH) because `cargo run` manages LD_LIBRARY_PATH
+# itself for locating the Rust toolchain's own dylibs, and silently discards
+# whatever this config's [env] table tries to set for that variable.
+# --disable-new-dtags forces the linker to emit the classic DT_RPATH tag
+# instead of the modern default DT_RUNPATH: DT_RUNPATH is searched *after*
+# LD_LIBRARY_PATH, but this machine's shell profile already exports
+# LD_LIBRARY_PATH pointing at a *different*, ABI-incompatible torch install
+# (for another project) -- so with DT_RUNPATH the loader finds the wrong
+# libtorch_cpu.so/libc10.so first and dies with a symbol lookup error.
+# DT_RPATH is searched *before* LD_LIBRARY_PATH, so it wins regardless of
+# whatever is in the ambient environment.
+# -rpath-link is additionally needed at *link* time (not just runtime) so the
+# linker can resolve libopenblas's indirect dependency on libgfortran, which
+# lives in the sibling torch.libs dir.
+rustflags = [
+    "-C", "link-arg=-Wl,--disable-new-dtags",
+    "-C", "link-arg=-Wl,-rpath,/home/rolfdsp/rust/r_proj_088/.deps/onnxruntime-sys/lib",
+    "-C", "link-arg=-Wl,-rpath,/home/rolfdsp/rust/r_proj_088/.deps/torch24-venv/lib/python3.12/site-packages/torch/lib",
+    "-C", "link-arg=-Wl,-rpath,/home/rolfdsp/rust/r_proj_088/.deps/torch24-venv/lib/python3.12/site-packages/torch.libs",
+    "-C", "link-arg=-Wl,-rpath-link,/home/rolfdsp/rust/r_proj_088/.deps/torch24-venv/lib/python3.12/site-packages/torch.libs",
+]
