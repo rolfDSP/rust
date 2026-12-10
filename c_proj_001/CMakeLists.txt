@@ -114,10 +114,11 @@ endfunction()
 
 # --- Rust libraries ---------------------------------------------------------
 add_rust_lib(simple_m)
+add_rust_lib(not_so_simple)
 
 # --- main program -----------------------------------------------------------
 add_executable(c_proj_001 src/main.cpp)
-target_link_libraries(c_proj_001 PRIVATE simple_m)
+target_link_libraries(c_proj_001 PRIVATE simple_m not_so_simple)
 
 # MinGW: link the GCC/C++ runtime statically, so the .exe runs on any
 # Windows 11 PC without extra DLLs.

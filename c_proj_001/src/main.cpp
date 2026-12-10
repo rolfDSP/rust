@@ -2,6 +2,8 @@
 #include <iostream>
 
 #include "simple_m.h"  // C API of the Rust library simple_m
+#include "not_so_simple.h"
+#include "../libs/not_so_simple/inc/not_so_simple.h"
 
 #if defined(_WIN32)
 constexpr const char* kPlatform = "Windows";
@@ -30,5 +32,8 @@ int main() {
         std::cout << "  add(" << p[0] << ", " << p[1] << ") = "
                   << add(p[0], p[1]) << '\n';
     }
+
+    std::vector<int32_t> v{1, 2, 3, 4, 5, 6};
+    std::cout << "Demo: calling Rust function vec_sum from not_so_simple yields: " << vec_sum(v) << std::endl;
     return 0;
 }
